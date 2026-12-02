@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'google_apps_script' => [
+        'url' => env('GOOGLE_APPS_SCRIPT_URL'),
+        'secret' => env('GOOGLE_APPS_SCRIPT_SECRET'),
+    ],
+
 ];

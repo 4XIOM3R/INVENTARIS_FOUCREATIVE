@@ -9,6 +9,13 @@
     'ready_to_deploy' => 'border-amber-200 bg-amber-50 text-amber-700',
     'completed' => 'border-emerald-200 bg-emerald-50 text-emerald-700',
   ];
+  $driveLabels = ['ready' => 'Drive siap', 'pending' => 'Drive diproses', 'failed' => 'Drive gagal', 'not_started' => 'Drive belum dibuat'];
+  $driveStyles = [
+    'ready' => 'border-emerald-200 bg-emerald-50 text-emerald-700',
+    'pending' => 'border-amber-200 bg-amber-50 text-amber-700',
+    'failed' => 'border-red-200 bg-red-50 text-red-700',
+    'not_started' => 'border-zinc-200 bg-zinc-100 text-zinc-700',
+  ];
   $statDots = ['draft' => 'bg-zinc-400', 'in_progress' => 'bg-blue-500', 'ready_to_deploy' => 'bg-amber-500', 'completed' => 'bg-emerald-500'];
 @endphp
 <div x-data="{modal:false}" class="dashboard-page relative min-h-screen">
@@ -18,8 +25,8 @@
     <div class="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
       @foreach(['draft'=>'Draft','in_progress'=>'Dalam Proses','ready_to_deploy'=>'Siap Deploy','completed'=>'Selesai'] as $key=>$label)<div class="stat-card rounded-xl p-5"><p class="stat-label flex items-center gap-2 text-sm"><span class="h-2 w-2 rounded-full {{ $statDots[$key] }}"></span>{{ $label }}</p><p class="stat-value mt-2 text-3xl font-semibold tabular-nums">{{ $stats[$key] }}</p></div>@endforeach
     </div>
-    <div class="table-panel hidden overflow-hidden rounded-xl md:block"><table class="w-full text-left text-sm"><thead class="dashboard-table-head text-xs uppercase"><tr><th class="px-6 py-4">Klien</th><th>Status</th><th>Progress</th><th class="px-6 py-4">Aksi</th></tr></thead><tbody>
-    @forelse($clients as $client)<tr class="client-row border-t"><td class="px-6 py-5"><p class="client-name font-medium">{{ $client->company_name }}</p><p class="client-brand text-sm">{{ $client->brand_name ?? '-' }}</p></td><td><span class="status-badge inline-flex rounded-full border px-3 py-1 text-xs font-medium {{ $statusStyles[$client->status] ?? 'border-zinc-200 bg-zinc-100 text-zinc-700' }}">{{ $statusLabels[$client->status] ?? $client->status }}</span></td><td><div class="progress-track h-1.5 w-32 rounded-full"><div class="progress-fill h-1.5 rounded-full" style="width:{{ $client->completion_percentage }}%"></div></div><span class="progress-value text-xs tabular-nums">{{ $client->completion_percentage }}%</span></td><td class="px-6 py-5" x-data="{toast:false}"><div class="flex gap-3 text-sm"><button @click="navigator.clipboard.writeText('{{ url('/onboarding/'.$client->onboarding_token) }}');toast=true;setTimeout(()=>toast=false,2000)" class="text-zinc-600 hover:text-zinc-950">Copy Link</button><span x-show="toast" class="copy-toast text-xs">Link berhasil disalin</span><a href="{{ route('admin.clients.show',$client) }}" class="font-medium text-zinc-700 hover:text-zinc-950">Detail</a><a href="{{ route('admin.clients.export-pdf',$client) }}" class="text-zinc-500 hover:text-zinc-950">PDF</a></div></td></tr>@empty<tr><td colspan="4" class="empty-state px-6 py-10 text-center">Belum ada klien.</td></tr>@endforelse
+    <div class="table-panel hidden overflow-hidden rounded-xl md:block"><table class="w-full text-left text-sm"><thead class="dashboard-table-head text-xs uppercase"><tr><th class="px-6 py-4">Klien</th><th>Status Klien</th><th>Form 1–4</th><th>Google Drive</th><th class="px-6 py-4">Aksi</th></tr></thead><tbody>
+    @forelse($clients as $client)<tr class="client-row border-t"><td class="px-6 py-5"><p class="client-name font-medium">{{ $client->company_name }}</p><p class="client-brand text-sm">{{ $client->brand_name ?? '-' }}</p></td><td><span class="status-badge inline-flex rounded-full border px-3 py-1 text-xs font-medium {{ $statusStyles[$client->status] ?? 'border-zinc-200 bg-zinc-100 text-zinc-700' }}">{{ $statusLabels[$client->status] ?? $client->status }}</span></td><td><div class="progress-track h-1.5 w-32 rounded-full"><div class="progress-fill h-1.5 rounded-full" style="width:{{ $client->completion_percentage }}%"></div></div><span class="progress-value text-xs tabular-nums">{{ $client->completion_percentage }}%</span></td><td><span class="inline-flex rounded-full border px-3 py-1 text-xs font-medium {{ $driveStyles[$client->drive_provisioning_status] ?? $driveStyles['not_started'] }}">{{ $driveLabels[$client->drive_provisioning_status] ?? $driveLabels['not_started'] }}</span></td><td class="px-6 py-5" x-data="{toast:false}"><div class="flex gap-3 text-sm"><button @click="navigator.clipboard.writeText('{{ url('/onboarding/'.$client->onboarding_token) }}');toast=true;setTimeout(()=>toast=false,2000)" class="text-zinc-600 hover:text-zinc-950">Salin Link</button><span x-show="toast" class="copy-toast text-xs">Link berhasil disalin</span><a href="{{ route('admin.clients.show',$client) }}" class="font-medium text-zinc-700 hover:text-zinc-950">Detail</a><a href="{{ route('admin.clients.export-pdf',$client) }}" class="text-zinc-500 hover:text-zinc-950">PDF</a></div></td></tr>@empty<tr><td colspan="5" class="empty-state px-6 py-10 text-center">Belum ada klien.</td></tr>@endforelse
     </tbody></table></div>
     <div class="mobile-client-list space-y-3 md:hidden">
       @forelse($clients as $client)
@@ -33,12 +40,16 @@
           </div>
           <div class="mt-4">
             <div class="mb-2 flex items-center justify-between text-xs">
-              <span class="mobile-progress-label">Progress</span>
+              <span class="mobile-progress-label">Form 1–4</span>
               <span class="progress-value">{{ $client->completion_percentage }}%</span>
             </div>
             <div class="progress-track h-1.5 w-full rounded-full">
               <div class="progress-fill h-1.5 rounded-full" style="width:{{ $client->completion_percentage }}%"></div>
             </div>
+            <p class="mt-3 text-xs">
+              <span class="mr-1 text-slate-500">Google Drive:</span>
+              <span class="inline-flex rounded-full border px-2 py-1 font-medium {{ $driveStyles[$client->drive_provisioning_status] ?? $driveStyles['not_started'] }}">{{ $driveLabels[$client->drive_provisioning_status] ?? $driveLabels['not_started'] }}</span>
+            </p>
           </div>
           <div class="mt-4 grid grid-cols-3 gap-2">
             <button @click="navigator.clipboard.writeText('{{ url('/onboarding/'.$client->onboarding_token) }}');toast=true;setTimeout(()=>toast=false,2000)" class="mobile-action action-copy min-h-11 rounded-xl text-xs font-semibold">Copy Link</button>

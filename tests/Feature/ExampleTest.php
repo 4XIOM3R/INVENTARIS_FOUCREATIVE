@@ -45,6 +45,21 @@ class ExampleTest extends TestCase
             ->assertSessionHasErrors('username');
     }
 
+    public function test_login_is_throttled_after_five_failed_attempts(): void
+    {
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->post('/login', [
+                'username' => 'FOUcreative',
+                'password' => 'wrong-password',
+            ])->assertSessionHasErrors('username');
+        }
+
+        $this->post('/login', [
+            'username' => 'FOUcreative',
+            'password' => 'wrong-password',
+        ])->assertTooManyRequests();
+    }
+
     public function test_onboarding_token_resolves_existing_client(): void
     {
         $client = Client::create([

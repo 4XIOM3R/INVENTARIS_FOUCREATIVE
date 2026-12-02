@@ -1,0 +1,30 @@
+[dependencies]
+"php/php" = "=8.3.29"
+
+[fs]
+"/app/" = "."
+"/config" = "config"
+
+[[command]]
+name = "run"
+module = "php/php:php"
+runner = "wasi"
+
+[command.annotations.wasi]
+main-args = [
+    "-S",
+    "0.0.0.0:8080",
+    "-t",
+    "/app/public",
+    "/app/vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php",
+]
+env = [
+    "PHPRC=/config/",
+    "APP_ENV=production",
+    "APP_DEBUG=false",
+    "DB_CONNECTION=mysql",
+    "SESSION_DRIVER=database",
+    "CACHE_STORE=database",
+    "QUEUE_CONNECTION=database",
+    "LOG_CHANNEL=stderr",
+]
