@@ -90,10 +90,7 @@
 
     .glass-page input[type='date'],
     .glass-page input[name='year'],
-    .glass-page input[name='established_year'],
-    .glass-page input[name='task_code'],
-    .glass-page input[name='kbli_code'],
-    .glass-page input[name$='[kbli_code]'] {
+    .glass-page input[name='task_code'] {
         font-variant-numeric: tabular-nums;
     }
 

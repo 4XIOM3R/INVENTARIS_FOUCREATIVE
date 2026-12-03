@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\Client;
 use App\Models\ClientCredential;
-use App\Models\ClientKbli;
 use App\Models\ClientKnowledgeBase;
 use App\Models\ClientOnboardingItem;
 use App\Models\ClientTechnicalChecklist;
@@ -34,42 +33,15 @@ class AdminSeeder extends Seeder
 
         $client->update([
             'brand_name' => 'Spora Comm',
-            'established_year' => '2002',
-            'company_history' => 'Konsultan komunikasi korporat resmi sejak tahun 2002, dengan pengalaman lebih dari 22 tahun.',
-            'positioning_statement' => 'BEYOND PUBLICITY — Bukan Sekadar Publikasi! Kami membantu organisasi membangun narasi, memperkuat kepercayaan, dan menjaga reputasi melalui solusi komunikasi terintegrasi.',
             'target_market' => ['BUMN/BUMD','Kementerian/Lembaga','Perusahaan Swasta Besar','LSM Besar/Asing','Perwakilan Perusahaan Asing'],
-            'nib' => '0262010010398',
-            'nib_issued_date' => '2020-10-09',
-            'nib_updated_date' => '2023-11-17',
-            'investment_status' => 'PMDN / Usaha Kecil',
-            'npwp' => '021604111014000',
-            'office_address' => 'Gedung Epiwalk Lt. 3 Unit A-306, Kawasan Rasuna Epicentrum, Jl. H.R. Rasuna Said, Kel. Karet Kuningan, Kec. Setiabudi, Jakarta Selatan 12940',
-            'workshop_address' => 'Jl. Taman Margasatwa No. 22 (Jl. Damai No. 22), Ragunan, Pasar Minggu, Jakarta Selatan 12550',
             'phone' => '021-29912275',
             'wa_business_number' => '0821-7416-2002',
             'wa_active_7_days' => true,
             'system_email' => 'spora.comm@gmail.com',
-            'nib_email' => 'giyatno.spora@gmail.com',
             'corporate_emails' => ['halo@spora.co.id','info@spora.co.id','pora.comm@spora.co.id'],
             'website' => 'https://www.spora.co.id',
-            'social_media' => ['instagram'=>'@sporacomm','linkedin'=>'@sporacomm','facebook'=>'Spora Comm','facebook_pic'=>'Dea / Muharomah'],
             'status' => 'in_progress',
         ]);
-
-        $kblis = [
-            ['73100','Periklanan','Izin Usaha (Efektif)','Epiwalk Lt. 3 Unit A-306, Jakarta Selatan'],
-            ['58110','Penerbitan Buku','Izin Usaha (Efektif)','Gedung Epiwalk Lt. 3 Unit A-306, Jakarta Selatan'],
-            ['58190','Aktivitas Penerbitan Lainnya','Izin Usaha (Efektif)','Gedung Epiwalk Lt. 3 Unit A-306, Jakarta Selatan'],
-            ['70203','Aktivitas Kehumasan','Izin Usaha (Efektif)','Gedung Epiwalk Lt. 3 Unit A-306, Jakarta Selatan'],
-            ['46422','Perdagangan Besar Barang Percetakan dan Penerbitan','Izin Usaha (Efektif)','Gedung Epiwalk Lt. 3 Unit A-306, Jakarta Selatan'],
-            ['59122','Aktivitas Pascaproduksi Film, Video dan Program Televisi Oleh Swasta','NIB Terbit (Risiko Rendah)','Epiwalk Lt. 3 Unit A-306, Jakarta Selatan'],
-            ['70209','Aktivitas Konsultasi Manajemen Lainnya','NIB Terbit (Risiko Rendah)','Gedung Epiwalk Lt. 3 Unit A-306, Jakarta Selatan'],
-            ['26420','Industri Peralatan Perekam, Penerima dan Pengganda Audio & Video','NIB Terbit; Sertifikat Standar Belum Terverifikasi (Risiko Menengah Tinggi)','Epiwalk Lt. 3 Unit A-306, Jakarta Selatan (Pemenuhan maks. 90 hari kerja)'],
-        ];
-        $client->kblis()->delete();
-        foreach ($kblis as [$code,$title,$status,$location]) {
-            ClientKbli::create(['client_id'=>$client->id,'kbli_code'=>$code,'title'=>$title,'license_status'=>$status,'location'=>$location]);
-        }
 
         $credentials = [
             'system_email' => ['spora.comm@gmail.com','Merdeka@@22','Muharomah & Giyatno','0821-7416-2002',false,'SUDAH LENGKAP','Konfirmasi akhir apakah kampanye memakai Gmail atau email berbayar @spora.co.id.'],
@@ -88,7 +60,6 @@ class AdminSeeder extends Seeder
         }
 
         $items = [
-            ['legal','NPWP Perusahaan','SUDAH LENGKAP','Nomor NPWP: 021604111014000. Lampiran foto/PDF dapat diminta jika dibutuhkan verifikasi Meta.',null,null,false],
             ['access','Email Sistem & PIC OTP','SUDAH LENGKAP','Email: spora.comm@gmail.com. PIC HP/OTP: Muharomah & Giyatno. Konfirmasi akhir penggunaan Gmail atau email berbayar.',null,null,false],
             ['access','Status Nomor WA Business','SUDAH LENGKAP','Nomor 0821-7416-2002 aktif di WA Business minimal 7 hari. Perlu konfirmasi Display Name dan PIC scan QR.',null,null,false],
             ['billing','Paket & Jadwal Billing','MASIH PROSES','Sesi koordinasi Senin–Jumat 10.00–17.30 WIB ±15 menit untuk input kartu kredit fisik internasional & OTP. Pilihan paket belum dikonfirmasi.',null,'Senin–Jumat, 10.00–17.30 WIB',false],

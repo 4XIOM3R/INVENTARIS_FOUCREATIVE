@@ -15,12 +15,9 @@ class Client extends Model
     ];
 
     protected $fillable = [
-        'onboarding_token', 'company_name', 'brand_name', 'established_year',
-        'company_history', 'positioning_statement', 'target_market', 'nib',
-        'nib_issued_date', 'nib_updated_date', 'investment_status', 'npwp',
-        'office_address', 'workshop_address', 'phone', 'wa_business_number',
-        'wa_active_7_days', 'system_email', 'nib_email', 'corporate_emails',
-        'website', 'social_media', 'drive_access_email', 'drive_folder_id',
+        'onboarding_token', 'company_name', 'brand_name', 'target_market',
+        'phone', 'wa_business_number', 'wa_active_7_days', 'system_email',
+        'corporate_emails', 'website', 'drive_access_email', 'drive_folder_id',
         'drive_folder_url', 'drive_provisioning_status', 'drive_provisioned_at',
         'drive_last_error_code', 'status',
     ];
@@ -30,17 +27,9 @@ class Client extends Model
         return [
             'target_market' => 'array',
             'corporate_emails' => 'array',
-            'social_media' => 'array',
             'wa_active_7_days' => 'boolean',
-            'nib_issued_date' => 'date',
-            'nib_updated_date' => 'date',
             'drive_provisioned_at' => 'datetime',
         ];
-    }
-
-    public function kblis(): HasMany
-    {
-        return $this->hasMany(ClientKbli::class);
     }
 
     public function credentials(): HasMany
@@ -71,12 +60,11 @@ class Client extends Model
         $credentialsByPlatform = $credentials->keyBy('platform');
 
         return [
-            1 => filled($this->company_name),
-            2 => filled($this->nib) && filled($this->npwp) && filled($this->office_address),
-            3 => filled($this->wa_business_number)
+            1 => filled($this->company_name)
+                && filled($this->wa_business_number)
                 && filled($this->system_email)
                 && filled($this->drive_access_email),
-            4 => collect(self::REQUIRED_CREDENTIAL_PLATFORMS)->every(
+            2 => collect(self::REQUIRED_CREDENTIAL_PLATFORMS)->every(
                 fn ($platform) => filled($credentialsByPlatform->get($platform)?->username_or_email)
                     && filled($credentialsByPlatform->get($platform)?->secret_value),
             ),

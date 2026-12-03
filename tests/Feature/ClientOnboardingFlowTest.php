@@ -27,10 +27,20 @@ class ClientOnboardingFlowTest extends TestCase
             ->assertDontSee('Pilih paket')
             ->assertDontSee('name="logo"')
             ->assertDontSee('PIC yang memegang OTP/HP')
-            ->assertDontSee('final-onboarding-submit');
+            ->assertDontSee('final-onboarding-submit')
+            ->assertDontSee('name="nib"', false)
+            ->assertDontSee('KBLI')
+            ->assertDontSee('social_media[', false);
+
+        $this->postJson('/onboarding/'.$client->onboarding_token.'/legal', ['nib' => '1234567890123'])
+            ->assertNotFound();
+        $this->postJson('/onboarding/'.$client->onboarding_token.'/contact', ['phone' => '021123456'])
+            ->assertNotFound();
+        $this->postJson('/onboarding/'.$client->onboarding_token.'/autosave/3', [])
+            ->assertNotFound();
     }
 
-    public function test_completing_four_forms_provisions_a_private_drive_folder(): void
+    public function test_completing_both_forms_provisions_a_private_drive_folder(): void
     {
         config([
             'services.google_apps_script.url' => 'https://script.google.com/macros/s/test/exec',
@@ -46,27 +56,20 @@ class ClientOnboardingFlowTest extends TestCase
         $client = $this->makeClient();
         $client->update([
             'corporate_emails' => ['legacy@example.com'],
-            'social_media' => ['facebook_pic' => 'Legacy Page'],
         ]);
 
         $this->postJson('/onboarding/'.$client->onboarding_token.'/autosave/1', [
             'company_name' => 'Contoh Perusahaan',
         ])->assertOk()->assertJsonPath('driveProvisioningStatus', 'incomplete');
 
-        $this->postJson('/onboarding/'.$client->onboarding_token.'/autosave/2', [
-            'nib' => '1234567890123',
-            'npwp' => '012345678901234',
-            'office_address' => 'Jalan Contoh Nomor 1',
-        ])->assertOk();
-
-        $this->postJson('/onboarding/'.$client->onboarding_token.'/autosave/3', [
+        $this->postJson('/onboarding/'.$client->onboarding_token.'/autosave/1', [
+            'company_name' => 'Contoh Perusahaan',
             'wa_business_number' => '081234567890',
             'system_email' => 'client@example.com',
             'drive_access_email' => 'client.drive@example.com',
-            'social_media' => ['instagram' => '@contoh'],
         ])->assertOk();
 
-        $response = $this->postJson('/onboarding/'.$client->onboarding_token.'/autosave/4', [
+        $response = $this->postJson('/onboarding/'.$client->onboarding_token.'/autosave/2', [
             'credentials' => [
                 'system_email' => ['username_or_email' => 'client@example.com', 'secret_value' => 'secret-one'],
                 'facebook_fanpage' => ['username_or_email' => 'contoh', 'secret_value' => 'secret-two'],
@@ -81,10 +84,6 @@ class ClientOnboardingFlowTest extends TestCase
         $this->assertSame('folder_abc123456789', $client->drive_folder_id);
         $this->assertSame('https://drive.google.com/drive/folders/folder_abc123456789', $client->drive_folder_url);
         $this->assertSame(['legacy@example.com'], $client->corporate_emails);
-        $this->assertSame([
-            'facebook_pic' => 'Legacy Page',
-            'instagram' => '@contoh',
-        ], $client->social_media);
         $response->assertJsonPath('progress', 100);
 
         Http::assertSent(function (HttpRequest $request): bool {
@@ -127,7 +126,7 @@ class ClientOnboardingFlowTest extends TestCase
         $client = $this->makeClient();
         $this->completeForms($client);
 
-        $this->postJson('/onboarding/'.$client->onboarding_token.'/autosave/4', [
+        $this->postJson('/onboarding/'.$client->onboarding_token.'/autosave/2', [
             'credentials' => [
                 'system_email' => ['username_or_email' => 'client@example.com', 'secret_value' => 'secret-one'],
                 'facebook_fanpage' => ['username_or_email' => 'contoh', 'secret_value' => 'secret-two'],
@@ -141,7 +140,7 @@ class ClientOnboardingFlowTest extends TestCase
             ->assertJsonPath('driveProvisioningStatus', 'ready');
 
         $this->assertSame('ready', $client->fresh()->drive_provisioning_status);
-        $this->assertSame('1234567890123', $client->fresh()->nib);
+        $this->assertSame('client@example.com', $client->fresh()->system_email);
         Http::assertSentCount(2);
     }
 
@@ -198,8 +197,8 @@ class ClientOnboardingFlowTest extends TestCase
             ->assertOk()
             ->assertDontSee($secret)
             ->assertSee('Lihat password')
-            ->assertSee('Profil & Legalitas', false)
-            ->assertSee('Review Form 1–4')
+            ->assertSee('Profil & Kontak', false)
+            ->assertSee('Review Form 1–2')
             ->assertDontSee('Materi & Tim')
             ->assertDontSee('Checklist Teknis');
 
@@ -225,7 +224,7 @@ class ClientOnboardingFlowTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('Form 1–4')
+            ->assertSee('Form 1–2')
             ->assertSee('Google Drive')
             ->assertSee('Drive belum dibuat');
     }
@@ -234,13 +233,6 @@ class ClientOnboardingFlowTest extends TestCase
     {
         $this->postJson('/onboarding/'.$client->onboarding_token.'/autosave/1', [
             'company_name' => 'Contoh Perusahaan',
-        ])->assertOk();
-        $this->postJson('/onboarding/'.$client->onboarding_token.'/autosave/2', [
-            'nib' => '1234567890123',
-            'npwp' => '012345678901234',
-            'office_address' => 'Jalan Contoh Nomor 1',
-        ])->assertOk();
-        $this->postJson('/onboarding/'.$client->onboarding_token.'/autosave/3', [
             'wa_business_number' => '081234567890',
             'system_email' => 'client@example.com',
             'drive_access_email' => 'client.drive@example.com',
@@ -251,9 +243,6 @@ class ClientOnboardingFlowTest extends TestCase
     {
         $client = $this->makeClient();
         $client->forceFill([
-            'nib' => '1234567890123',
-            'npwp' => '012345678901234',
-            'office_address' => 'Jalan Contoh Nomor 1',
             'wa_business_number' => '081234567890',
             'system_email' => 'client@example.com',
             'drive_access_email' => 'client.drive@example.com',

@@ -8,9 +8,7 @@ use App\Services\GoogleDriveFolderProvisioner;
 use App\Services\GoogleDriveProvisioningException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Validation\ValidationException;
 
 class ClientOnboardingController extends Controller
 {
@@ -24,13 +22,13 @@ class ClientOnboardingController extends Controller
 
     public function show(Request $request)
     {
-        $client = $this->client($request)->load(['kblis', 'credentials']);
+        $client = $this->client($request)->load('credentials');
         $moduleProgress = $this->moduleProgress($client);
         $reviewNotes = $client->onboardingItems()
             ->where('item_name', 'like', 'Portal Modul % Review')
             ->get()
             ->mapWithKeys(function (ClientOnboardingItem $item) {
-                preg_match('/\APortal Modul ([1-4]) Review\z/', $item->item_name, $matches);
+                preg_match('/\APortal Modul ([1-2]) Review\z/', $item->item_name, $matches);
 
                 return isset($matches[1]) ? [(int) $matches[1] => $item] : [];
             });
@@ -39,14 +37,14 @@ class ClientOnboardingController extends Controller
             'client' => $client,
             'moduleProgress' => $moduleProgress,
             'moduleSaved' => $this->moduleSaved($client),
-            'progressPercent' => (int) round(count(array_filter($moduleProgress)) / 4 * 100),
+            'progressPercent' => (int) round(count(array_filter($moduleProgress)) / 2 * 100),
             'reviewNotes' => $reviewNotes,
         ]);
     }
 
     public function autosave(Request $request, string $token, string $module)
     {
-        $methods = [1 => 'profile', 2 => 'legal', 3 => 'contact', 4 => 'credentials'];
+        $methods = [1 => 'profile', 2 => 'credentials'];
         $module = (int) $module;
         abort_unless(isset($methods[$module]), 404);
 
@@ -61,13 +59,18 @@ class ClientOnboardingController extends Controller
         $data = $request->validate([
             'company_name' => 'required|string|max:255',
             'brand_name' => 'nullable|string|max:255',
-            'established_year' => 'nullable|string|max:20',
-            'company_history' => 'nullable|string',
-            'positioning_statement' => 'nullable|string',
             'target_market' => 'nullable|array',
             'target_market.*' => 'nullable|string|max:100',
             'target_market_custom' => 'nullable|array',
             'target_market_custom.*' => 'nullable|string|max:100',
+            'phone' => 'nullable|string|max:50',
+            'wa_business_number' => 'nullable|string|max:50',
+            'wa_active_7_days' => 'nullable|boolean',
+            'system_email' => 'nullable|email|max:255',
+            'drive_access_email' => 'nullable|email|max:255',
+            'corporate_emails' => 'nullable|array',
+            'corporate_emails.*' => 'nullable|email|max:255',
+            'website' => 'nullable|string|max:255',
         ]);
 
         $targetMarkets = array_merge($data['target_market'] ?? [], $data['target_market_custom'] ?? []);
@@ -75,75 +78,6 @@ class ClientOnboardingController extends Controller
         $data['target_market'] = array_values(array_unique(array_filter($targetMarkets, fn ($value) => filled($value))));
         unset($data['target_market_custom']);
 
-        $client->update($data);
-        $this->mark($client, 'Profil Perusahaan');
-
-        return $this->saved($request, 'Profil perusahaan tersimpan.', $client, 1);
-    }
-
-    public function legal(Request $request)
-    {
-        $client = $this->client($request);
-        $data = $request->validate([
-            'nib' => 'nullable|string|max:100',
-            'nib_issued_date' => 'nullable|date',
-            'nib_updated_date' => 'nullable|date',
-            'investment_status' => 'nullable|string|max:100',
-            'npwp' => 'nullable|string|max:100',
-            'office_address' => 'nullable|string',
-            'workshop_address' => 'nullable|string',
-            'kblis_present' => 'nullable|boolean',
-            'kblis' => 'nullable|array',
-            'kblis.*' => 'array:kbli_code,title,license_status,location',
-            'kblis.*.kbli_code' => 'nullable|string|max:20',
-            'kblis.*.title' => 'nullable|string|max:255',
-            'kblis.*.license_status' => 'nullable|string|max:150',
-            'kblis.*.location' => 'nullable|string',
-        ]);
-
-        if ($request->boolean('kblis_present')) {
-            foreach ($data['kblis'] ?? [] as $index => $row) {
-                if (filled($row['kbli_code'] ?? null) !== filled($row['title'] ?? null)) {
-                    throw ValidationException::withMessages([
-                        "kblis.$index.kbli_code" => 'Isi kode dan nama KBLI, atau hapus baris tersebut.',
-                    ]);
-                }
-            }
-
-            DB::transaction(function () use ($client, $data): void {
-                $client->kblis()->delete();
-
-                foreach ($data['kblis'] ?? [] as $row) {
-                    if (filled($row['kbli_code'] ?? null) && filled($row['title'] ?? null)) {
-                        $client->kblis()->create($row);
-                    }
-                }
-            });
-        }
-
-        unset($data['kblis'], $data['kblis_present']);
-        $client->update($data);
-        $this->mark($client, 'NIB / Nomor Izin Berusaha');
-
-        return $this->saved($request, 'Legalitas tersimpan.', $client, 2);
-    }
-
-    public function contact(Request $request)
-    {
-        $client = $this->client($request);
-        $data = $request->validate([
-            'phone' => 'nullable|string|max:50',
-            'wa_business_number' => 'nullable|string|max:50',
-            'wa_active_7_days' => 'nullable|boolean',
-            'system_email' => 'nullable|email|max:255',
-            'nib_email' => 'nullable|email|max:255',
-            'drive_access_email' => 'nullable|email|max:255',
-            'corporate_emails' => 'nullable|array',
-            'corporate_emails.*' => 'nullable|email|max:255',
-            'website' => 'nullable|string|max:255',
-            'social_media' => 'nullable|array:instagram,linkedin,facebook',
-            'social_media.*' => 'nullable|string|max:255',
-        ]);
         $data['wa_active_7_days'] = $request->boolean('wa_active_7_days');
         if (array_key_exists('corporate_emails', $data)) {
             $data['corporate_emails'] = array_values(array_filter(
@@ -151,23 +85,12 @@ class ClientOnboardingController extends Controller
                 fn ($email) => filled($email),
             ));
         }
-        if (array_key_exists('social_media', $data)) {
-            $socialMedia = $client->social_media ?? [];
-            foreach (['instagram', 'linkedin', 'facebook'] as $platform) {
-                $value = $data['social_media'][$platform] ?? null;
-                if (filled($value)) {
-                    $socialMedia[$platform] = $value;
-                } else {
-                    unset($socialMedia[$platform]);
-                }
-            }
-            $data['social_media'] = $socialMedia;
-        }
 
         $client->update($data);
+        $this->mark($client, 'Profil Perusahaan');
         $this->mark($client, 'Kontak & Aset Digital');
 
-        return $this->saved($request, 'Kontak dan akun media sosial tersimpan.', $client, 3);
+        return $this->saved($request, 'Profil dan kontak tersimpan.', $client, 1);
     }
 
     public function credentials(Request $request)
@@ -201,19 +124,19 @@ class ClientOnboardingController extends Controller
 
         $this->mark($client, 'Kredensial Sistem');
 
-        return $this->saved($request, 'Akun dan kredensial tersimpan.', $client, 4);
+        return $this->saved($request, 'Akun dan kredensial tersimpan.', $client, 2);
     }
 
     public function retryDriveFolder(Request $request)
     {
-        $client = $this->client($request)->load(['kblis', 'credentials']);
+        $client = $this->client($request)->load('credentials');
 
         if (! $this->formsComplete($client)) {
             if ($request->expectsJson()) {
-                return response()->json(['message' => 'Lengkapi Form 1–4 terlebih dahulu.'], 422);
+                return response()->json(['message' => 'Lengkapi Form 1–2 terlebih dahulu.'], 422);
             }
 
-            return back()->withErrors(['drive' => 'Lengkapi Form 1–4 terlebih dahulu.']);
+            return back()->withErrors(['drive' => 'Lengkapi Form 1–2 terlebih dahulu.']);
         }
 
         $status = $this->provisionDriveFolder($client);
@@ -257,7 +180,7 @@ class ClientOnboardingController extends Controller
             $client->update(['status' => 'in_progress']);
         }
 
-        $client->load(['kblis', 'credentials']);
+        $client->load('credentials');
         $progress = $this->moduleProgress($client);
         $driveStatus = $client->drive_provisioning_status ?? 'incomplete';
 
@@ -272,7 +195,7 @@ class ClientOnboardingController extends Controller
                 'module' => $module,
                 'moduleProgress' => $progress,
                 'moduleSaved' => $this->moduleSaved($client),
-                'progress' => (int) round(count(array_filter($progress)) / 4 * 100),
+                'progress' => (int) round(count(array_filter($progress)) / 2 * 100),
                 'driveProvisioningStatus' => $driveStatus,
                 'driveFolderUrl' => $client->drive_folder_url,
             ]);
@@ -289,11 +212,9 @@ class ClientOnboardingController extends Controller
     private function moduleSaved(Client $client): array
     {
         return [
-            1 => filled($client->brand_name) || filled($client->company_history),
-            2 => filled($client->nib) || filled($client->npwp) || $client->kblis->isNotEmpty(),
-            3 => filled($client->wa_business_number) || filled($client->system_email)
-                || collect($client->social_media ?? [])->isNotEmpty(),
-            4 => $client->credentials->isNotEmpty(),
+            1 => filled($client->brand_name)
+                || filled($client->wa_business_number) || filled($client->system_email),
+            2 => $client->credentials->isNotEmpty(),
         ];
     }
 

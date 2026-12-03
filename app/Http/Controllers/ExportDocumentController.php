@@ -9,7 +9,7 @@ class ExportDocumentController extends Controller
 {
     public function download(Client $client)
     {
-        $client->load(['kblis', 'onboardingItems']);
+        $client->load('onboardingItems');
         $pdf = Pdf::loadView('exports.master-onboarding-pdf', compact('client'));
 
         return $pdf->download('Master-Onboarding-'.$client->brand_name.'.pdf');

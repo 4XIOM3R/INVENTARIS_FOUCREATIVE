@@ -14,10 +14,8 @@
     ];
     $credentials = $client->credentials->whereIn('platform', array_keys($credentialTitles));
     $moduleTitles = [
-        1 => 'Profil Produk & Perusahaan',
-        2 => 'Legalitas',
-        3 => 'Kontak & Akun Sosial',
-        4 => 'Akun & Password',
+        1 => 'Profil & Kontak',
+        2 => 'Akun & Password',
     ];
     $moduleProgress = $client->onboarding_module_progress;
 @endphp
@@ -35,7 +33,7 @@
                 <div class="min-w-0">
                     <p class="text-sm">{{ $client->brand_name ?: 'Belum ada brand' }}</p>
                     <h1 class="break-words text-2xl font-semibold">{{ $client->company_name }}</h1>
-                    <p class="mt-2 text-sm">Progress Form 1–4: {{ $client->completion_percentage }}%</p>
+                    <p class="mt-2 text-sm">Progress Form 1–2: {{ $client->completion_percentage }}%</p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
                     <form method="POST" action="{{ route('admin.clients.status', $client) }}">
@@ -84,28 +82,18 @@
         @endif
 
         <nav class="mb-6 flex overflow-x-auto border-b border-zinc-200" aria-label="Navigasi detail klien">
-            <button type="button" @click="tab='profile'" :class="tab==='profile'?'border-zinc-900 text-zinc-950':'border-transparent text-zinc-500'" class="min-h-11 shrink-0 border-b-2 px-4 py-2 text-sm font-medium">Profil & Legalitas</button>
+            <button type="button" @click="tab='profile'" :class="tab==='profile'?'border-zinc-900 text-zinc-950':'border-transparent text-zinc-500'" class="min-h-11 shrink-0 border-b-2 px-4 py-2 text-sm font-medium">Profil & Kontak</button>
             <button type="button" @click="tab='credentials'" :class="tab==='credentials'?'border-zinc-900 text-zinc-950':'border-transparent text-zinc-500'" class="min-h-11 shrink-0 border-b-2 px-4 py-2 text-sm font-medium">Akun & Password</button>
-            <button type="button" @click="tab='reviews'" :class="tab==='reviews'?'border-zinc-900 text-zinc-950':'border-transparent text-zinc-500'" class="min-h-11 shrink-0 border-b-2 px-4 py-2 text-sm font-medium">Review Form 1–4</button>
+            <button type="button" @click="tab='reviews'" :class="tab==='reviews'?'border-zinc-900 text-zinc-950':'border-transparent text-zinc-500'" class="min-h-11 shrink-0 border-b-2 px-4 py-2 text-sm font-medium">Review Form 1–2</button>
         </nav>
 
         <section x-show="tab==='profile'" class="space-y-6">
             <details open class="glass-panel rounded-2xl bg-white p-5 sm:p-6">
-                <summary class="cursor-pointer font-bold">Data profil, legalitas, kontak, dan akun sosial</summary>
+                <summary class="cursor-pointer font-bold">Data profil dan kontak</summary>
                 <form method="POST" action="{{ route('admin.clients.update', $client) }}" class="mt-5 grid gap-3 md:grid-cols-2">
                     @csrf @method('PUT')
                     <input name="company_name" required value="{{ $client->company_name }}" placeholder="Nama perusahaan" class="rounded border px-3 py-2">
                     <input name="brand_name" value="{{ $client->brand_name }}" placeholder="Nama brand" class="rounded border px-3 py-2">
-                    <input name="established_year" value="{{ $client->established_year }}" placeholder="Tahun berdiri" class="rounded border px-3 py-2">
-                    <input name="investment_status" value="{{ $client->investment_status }}" placeholder="Status usaha" class="rounded border px-3 py-2">
-                    <textarea name="company_history" placeholder="Sejarah perusahaan" class="rounded border px-3 py-2 md:col-span-2">{{ $client->company_history }}</textarea>
-                    <textarea name="positioning_statement" placeholder="Positioning" class="rounded border px-3 py-2 md:col-span-2">{{ $client->positioning_statement }}</textarea>
-                    <input name="nib" value="{{ $client->nib }}" placeholder="NIB" class="rounded border px-3 py-2">
-                    <input name="npwp" value="{{ $client->npwp }}" placeholder="NPWP" class="rounded border px-3 py-2">
-                    <input type="date" name="nib_issued_date" value="{{ optional($client->nib_issued_date)->format('Y-m-d') }}" class="rounded border px-3 py-2">
-                    <input type="date" name="nib_updated_date" value="{{ optional($client->nib_updated_date)->format('Y-m-d') }}" class="rounded border px-3 py-2">
-                    <textarea name="office_address" placeholder="Alamat kantor sesuai NIB" class="rounded border px-3 py-2 md:col-span-2">{{ $client->office_address }}</textarea>
-                    <textarea name="workshop_address" placeholder="Alamat workshop" class="rounded border px-3 py-2 md:col-span-2">{{ $client->workshop_address }}</textarea>
                     <input name="phone" value="{{ $client->phone }}" placeholder="Telepon" class="rounded border px-3 py-2">
                     <input name="wa_business_number" value="{{ $client->wa_business_number }}" placeholder="WhatsApp Business" class="rounded border px-3 py-2">
                     <label class="flex items-center gap-2 text-sm">
@@ -113,9 +101,8 @@
                         <input type="checkbox" name="wa_active_7_days" value="1" @checked($client->wa_active_7_days)> WhatsApp aktif minimal 7 hari
                     </label>
                     <input type="email" name="system_email" value="{{ $client->system_email }}" placeholder="Email sistem" class="rounded border px-3 py-2">
-                    <input type="email" name="nib_email" value="{{ $client->nib_email }}" placeholder="Email NIB" class="rounded border px-3 py-2">
                     <input type="email" name="drive_access_email" value="{{ $client->drive_access_email }}" placeholder="Email Google untuk akses Drive" class="rounded border px-3 py-2">
-                    <input name="website" value="{{ $client->website }}" placeholder="Website" class="rounded border px-3 py-2">
+                    <input name="website" value="{{ $client->website }}" placeholder="Website (opsional)" class="rounded border px-3 py-2">
 
                     <div class="rounded-xl border p-4 md:col-span-2" x-data="{customTargets:@js($customTargetMarkets),addTarget(){this.customTargets.push('')},removeTarget(index){this.customTargets.splice(index,1)}}">
                         <span class="mb-2 block text-sm font-semibold">Target market</span>
@@ -137,56 +124,19 @@
                         </div>
                     </div>
 
-                    <div class="grid gap-2 sm:grid-cols-3 md:col-span-2">
-                        <input name="social_media[instagram]" value="{{ $client->social_media['instagram'] ?? '' }}" placeholder="Instagram" class="rounded border px-3 py-2">
-                        <input name="social_media[linkedin]" value="{{ $client->social_media['linkedin'] ?? '' }}" placeholder="LinkedIn" class="rounded border px-3 py-2">
-                        <input name="social_media[facebook]" value="{{ $client->social_media['facebook'] ?? '' }}" placeholder="Facebook Fanpage" class="rounded border px-3 py-2">
-                    </div>
                     <button class="w-fit rounded bg-indigo-600 px-4 py-2 font-bold text-white">Simpan Profil</button>
                 </form>
             </details>
 
-            <div class="grid gap-6 md:grid-cols-2">
-                <section class="glass-panel rounded-2xl bg-white p-5 sm:p-6">
-                    <h2 class="mb-4 font-bold">Ringkasan Perusahaan</h2>
-                    <dl class="space-y-3 text-sm">
-                        <div><dt class="text-slate-500">Brand</dt><dd>{{ $client->brand_name ?: '-' }}</dd></div>
-                        <div><dt class="text-slate-500">Target market</dt><dd>{{ implode(', ', $client->target_market ?? []) ?: '-' }}</dd></div>
-                        <div><dt class="text-slate-500">Kontak / WhatsApp</dt><dd>{{ $client->phone ?: '-' }} / {{ $client->wa_business_number ?: '-' }}</dd></div>
-                        <div><dt class="text-slate-500">Email sistem</dt><dd>{{ $client->system_email ?: '-' }}</dd></div>
-                        <div><dt class="text-slate-500">Akun sosial</dt><dd>{{ collect($client->social_media ?? [])->except('facebook_pic')->filter()->implode(', ') ?: '-' }}</dd></div>
-                    </dl>
-                </section>
-                <section class="glass-panel min-w-0 rounded-2xl bg-white p-5 sm:p-6">
-                    <h2 class="mb-4 font-bold">Legalitas & KBLI</h2>
-                    <p class="mb-3 break-words text-sm">NIB: {{ $client->nib ?: '-' }} · NPWP: {{ $client->npwp ?: '-' }}<br>{{ $client->office_address ?: '-' }}</p>
-                    @foreach($client->kblis as $kbli)
-                        <details class="mb-2 rounded-lg bg-slate-50 p-3">
-                            <summary class="cursor-pointer"><b>{{ $kbli->kbli_code }}</b> — {{ $kbli->title }}</summary>
-                            <form method="POST" action="{{ route('admin.clients.kblis.update', [$client, $kbli]) }}" class="mt-3 grid gap-2">
-                                @csrf @method('PUT')
-                                <input name="kbli_code" required value="{{ $kbli->kbli_code }}" placeholder="Kode KBLI" class="rounded border px-2 py-2">
-                                <input name="title" required value="{{ $kbli->title }}" placeholder="Nama bidang usaha" class="rounded border px-2 py-2">
-                                <input name="license_status" value="{{ $kbli->license_status }}" placeholder="Status izin" class="rounded border px-2 py-2">
-                                <input name="location" value="{{ $kbli->location }}" placeholder="Lokasi" class="rounded border px-2 py-2">
-                                <button class="w-fit rounded bg-indigo-600 px-3 py-2 text-white">Simpan</button>
-                            </form>
-                            <form method="POST" action="{{ route('admin.clients.kblis.destroy', [$client, $kbli]) }}" onsubmit="return confirm('Hapus KBLI ini?')" class="mt-2">
-                                @csrf @method('DELETE')<button class="text-sm font-bold text-red-600">Hapus KBLI</button>
-                            </form>
-                        </details>
-                    @endforeach
-                    <form method="POST" action="{{ route('admin.clients.kblis.store', $client) }}" class="mt-4 grid gap-2 border-t pt-4">
-                        @csrf
-                        <strong>Tambah KBLI</strong>
-                        <input name="kbli_code" required placeholder="Kode, contoh 70203" class="rounded border px-2 py-2">
-                        <input name="title" required placeholder="Nama bidang usaha" class="rounded border px-2 py-2">
-                        <input name="license_status" placeholder="Status izin" class="rounded border px-2 py-2">
-                        <input name="location" placeholder="Lokasi" class="rounded border px-2 py-2">
-                        <button class="w-fit rounded bg-indigo-600 px-3 py-2 text-white">Tambah</button>
-                    </form>
-                </section>
-            </div>
+            <section class="glass-panel rounded-2xl bg-white p-5 sm:p-6">
+                <h2 class="mb-4 font-bold">Ringkasan Perusahaan</h2>
+                <dl class="space-y-3 text-sm">
+                    <div><dt class="text-slate-500">Brand</dt><dd>{{ $client->brand_name ?: '-' }}</dd></div>
+                    <div><dt class="text-slate-500">Target market</dt><dd>{{ implode(', ', $client->target_market ?? []) ?: '-' }}</dd></div>
+                    <div><dt class="text-slate-500">Kontak / WhatsApp</dt><dd>{{ $client->phone ?: '-' }} / {{ $client->wa_business_number ?: '-' }}</dd></div>
+                    <div><dt class="text-slate-500">Email sistem</dt><dd>{{ $client->system_email ?: '-' }}</dd></div>
+                </dl>
+            </section>
         </section>
 
         <section x-show="tab==='credentials'" x-cloak class="glass-panel rounded-2xl bg-white p-5 sm:p-6">
@@ -239,7 +189,7 @@
         </section>
 
         <section x-show="tab==='reviews'" x-cloak class="glass-panel rounded-2xl bg-white p-5 sm:p-6">
-            <h2 class="mb-2 text-xl font-semibold">Review Form 1–4</h2>
+            <h2 class="mb-2 text-xl font-semibold">Review Form 1–2</h2>
             <p class="mb-5 text-sm text-slate-500">Catatan revisi akan ditampilkan kepada klien pada form terkait.</p>
             <div class="grid gap-4 md:grid-cols-2">
                 @foreach($moduleTitles as $module => $title)
